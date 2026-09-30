@@ -1,0 +1,19 @@
+{
+  "name": "tamer-proje",
+  "version": "1.0.0",
+  "description": "A starter Electron desktop application.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron ."
+  },
+  "keywords": [
+    "electron",
+    "desktop"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^44.0.0"
+  }
+}

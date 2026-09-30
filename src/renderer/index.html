@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self'; script-src 'self'"
+    />
+    <title>Tamer Proje</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero" aria-labelledby="page-title">
+        <p class="eyebrow">Electron desktop starter</p>
+        <h1 id="page-title">Your new app is ready.</h1>
+        <p class="intro">
+          A lightweight, secure foundation for building a cross-platform desktop
+          experience with JavaScript, HTML, and CSS.
+        </p>
+
+        <div class="actions">
+          <button id="hello-button" type="button">Test the app</button>
+          <span id="status" role="status" aria-live="polite">Waiting for you</span>
+        </div>
+      </section>
+
+      <aside class="details" aria-label="Runtime information">
+        <div>
+          <span>Platform</span>
+          <strong id="platform">—</strong>
+        </div>
+        <div>
+          <span>Electron</span>
+          <strong id="electron-version">—</strong>
+        </div>
+        <div>
+          <span>Chromium</span>
+          <strong id="chrome-version">—</strong>
+        </div>
+      </aside>
+    </main>
+
+    <script src="renderer.js"></script>
+  </body>
+</html>
+
