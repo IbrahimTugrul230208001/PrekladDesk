@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="tr">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -10,42 +10,391 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; style-src 'self'; script-src 'self'"
     />
-    <title>Tamer Proje</title>
+    <title>Kayıt Defteri — Registratúrny denník</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <main class="shell">
-      <section class="hero" aria-labelledby="page-title">
-        <p class="eyebrow">Electron desktop starter</p>
-        <h1 id="page-title">Your new app is ready.</h1>
-        <p class="intro">
-          A lightweight, secure foundation for building a cross-platform desktop
-          experience with JavaScript, HTML, and CSS.
-        </p>
+    <!-- ==================== AUTH / FIRST-RUN SCREEN ==================== -->
+    <section id="auth-screen" class="auth-screen hidden" aria-label="Authentication">
+      <div class="auth-card">
+        <div class="auth-top">
+          <div class="brand-mark">
+            <span class="brand-emblem" aria-hidden="true">RD</span>
+            <div>
+              <p class="auth-eyebrow" id="auth-eyebrow"></p>
+              <h1 class="auth-title" id="auth-title"></h1>
+            </div>
+          </div>
 
-        <div class="actions">
-          <button id="hello-button" type="button">Test the app</button>
-          <span id="status" role="status" aria-live="polite">Waiting for you</span>
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button type="button" class="lang-btn" data-lang="tr">TR</button>
+            <button type="button" class="lang-btn" data-lang="sk">SK</button>
+          </div>
         </div>
-      </section>
 
-      <aside class="details" aria-label="Runtime information">
-        <div>
-          <span>Platform</span>
-          <strong id="platform">—</strong>
-        </div>
-        <div>
-          <span>Electron</span>
-          <strong id="electron-version">—</strong>
-        </div>
-        <div>
-          <span>Chromium</span>
-          <strong id="chrome-version">—</strong>
-        </div>
-      </aside>
-    </main>
+        <p class="auth-desc" id="auth-desc"></p>
 
+        <div id="auth-error" class="form-alert hidden" role="alert"></div>
+
+        <!-- First-time Setup Form -->
+        <form id="setup-form" class="auth-form hidden" novalidate>
+          <label class="field">
+            <span data-i18n="accountName"></span>
+            <input id="setup-account-name" type="text" required autocomplete="username" />
+          </label>
+
+          <div class="field-grid two-col">
+            <label class="field">
+              <span data-i18n="password"></span>
+              <input id="setup-password" type="password" required autocomplete="new-password" />
+            </label>
+            <label class="field">
+              <span data-i18n="confirmPassword"></span>
+              <input id="setup-confirm" type="password" required autocomplete="new-password" />
+            </label>
+          </div>
+
+          <div class="setup-divider">
+            <strong data-i18n="startingNumbersTitle"></strong>
+            <p class="muted-note" data-i18n="startingNumbersHint"></p>
+            <div class="field-grid two-col">
+              <label class="field">
+                <span data-i18n="nextSerialLabel"></span>
+                <input id="setup-serial" type="number" min="1" step="1" value="1" />
+              </label>
+              <label class="field">
+                <span data-i18n="nextDocLabel"></span>
+                <input id="setup-docnum" type="number" min="1" step="1" value="1" />
+              </label>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full" data-i18n="createAccountBtn"></button>
+        </form>
+
+        <!-- Returning User Login Form -->
+        <form id="login-form" class="auth-form hidden" novalidate>
+          <label class="field">
+            <span data-i18n="accountName"></span>
+            <input id="login-account-name" type="text" required autocomplete="username" />
+          </label>
+          <label class="field">
+            <span data-i18n="password"></span>
+            <input id="login-password" type="password" required autocomplete="current-password" />
+          </label>
+          <button type="submit" class="btn btn-primary btn-full" data-i18n="signInBtn"></button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== MAIN APPLICATION SHELL ==================== -->
+    <div id="app-screen" class="app-screen hidden">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="brand-emblem small" aria-hidden="true">RD</div>
+          <div>
+            <h1 class="app-title" data-i18n="appTitle"></h1>
+            <p class="app-subtitle" id="app-subtitle"></p>
+          </div>
+        </div>
+
+        <div class="topbar-stats" aria-label="Statistics">
+          <div class="stat-pill">
+            <span class="stat-label" data-i18n="statEntries"></span>
+            <strong class="stat-value mono" id="stat-entries">0</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label" data-i18n="statDocuments"></span>
+            <strong class="stat-value mono" id="stat-documents">0</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label" data-i18n="statThisMonth"></span>
+            <strong class="stat-value mono" id="stat-month">0</strong>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button type="button" class="lang-btn" data-lang="tr">TR</button>
+            <button type="button" class="lang-btn" data-lang="sk">SK</button>
+          </div>
+
+          <button type="button" id="toggle-columns-btn" class="btn btn-subtle"></button>
+          <button type="button" id="open-settings-btn" class="btn btn-subtle" data-i18n="settingsBtn"></button>
+          <button type="button" id="logout-btn" class="btn btn-ghost" data-i18n="logoutBtn"></button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <!-- Toolbar -->
+        <section class="toolbar" aria-label="Filters and actions">
+          <div class="toolbar-primary">
+            <div class="search-wrap">
+              <span class="search-icon" aria-hidden="true">⌕</span>
+              <input id="search-input" type="search" />
+            </div>
+            <button type="button" id="new-entry-btn" class="btn btn-primary">
+              <span aria-hidden="true">+</span>
+              <span data-i18n="newEntryBtn"></span>
+            </button>
+          </div>
+
+          <div class="toolbar-filters">
+            <label class="inline-filter">
+              <span data-i18n="dateFrom"></span>
+              <input id="filter-date-from" type="date" />
+            </label>
+            <label class="inline-filter">
+              <span data-i18n="dateTo"></span>
+              <input id="filter-date-to" type="date" />
+            </label>
+            <select id="filter-addressee" aria-label="Addressee filter"></select>
+            <select id="filter-subject" aria-label="Subject filter"></select>
+            <select id="filter-author" aria-label="Added by filter"></select>
+            <button type="button" id="sort-toggle-btn" class="btn btn-subtle btn-sm"></button>
+            <button type="button" id="clear-filters-btn" class="btn btn-ghost btn-sm hidden" data-i18n="clearFilters"></button>
+            <span id="results-count" class="results-count"></span>
+          </div>
+
+          <div id="active-chips" class="active-chips hidden"></div>
+        </section>
+
+        <!-- Registry Table -->
+        <section class="table-card" aria-label="Registry table">
+          <div class="table-scroll" id="table-scroll">
+            <table class="registry-table" id="registry-table">
+              <thead id="registry-thead"></thead>
+              <tbody id="registry-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="empty-state" class="empty-state hidden">
+            <div class="empty-icon" aria-hidden="true">☰</div>
+            <h2 id="empty-title"></h2>
+            <p id="empty-desc"></p>
+            <button type="button" id="empty-cta-btn" class="btn btn-primary" data-i18n="newEntryBtn"></button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ==================== ADD / EDIT ENTRY MODAL ==================== -->
+    <div id="entry-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="entry-modal-title">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-header">
+          <h2 id="entry-modal-title"></h2>
+          <button type="button" class="icon-close" data-close-modal="entry-modal" aria-label="Close">×</button>
+        </div>
+
+        <form id="entry-form" class="modal-body" novalidate>
+          <div id="entry-form-error" class="form-alert hidden" role="alert"></div>
+
+          <fieldset class="form-section">
+            <legend data-i18n="sectionCore"></legend>
+            <div class="field-grid core-grid">
+              <label class="field">
+                <span id="lbl-col-1"></span>
+                <input id="f-serial" type="number" min="1" step="1" required class="mono" />
+              </label>
+              <label class="field">
+                <span id="lbl-col-2"></span>
+                <input id="f-date-received" type="date" required />
+              </label>
+              <label class="field span-2">
+                <span id="lbl-col-3"></span>
+                <input id="f-sender-name" type="text" required list="dl-senders" />
+              </label>
+              <label class="field">
+                <span data-i18n="senderDetailsLabel"></span>
+                <input id="f-sender-details" type="text" />
+              </label>
+              <label class="field">
+                <span id="lbl-col-10"></span>
+                <input id="f-addressee" type="text" list="dl-addressees" />
+              </label>
+              <label class="field">
+                <span id="lbl-col-12"></span>
+                <input id="f-registry-mark" type="text" />
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- Documents (Columns 5 & 6) -->
+          <fieldset class="form-section">
+            <div class="section-header-row">
+              <legend data-i18n="sectionDocuments"></legend>
+              <button type="button" id="add-doc-row-btn" class="btn btn-subtle btn-sm">
+                <span aria-hidden="true">+</span>
+                <span data-i18n="addDocumentBtn"></span>
+              </button>
+            </div>
+
+            <div class="quick-picks">
+              <span class="quick-picks-label" data-i18n="quickPickLabel"></span>
+              <div id="quick-pick-chips" class="quick-pick-chips"></div>
+            </div>
+
+            <div id="doc-rows-container" class="doc-rows"></div>
+          </fieldset>
+
+          <!-- Additional Official Slovak Columns (4, 7, 8, 9, 11, 13, 14) -->
+          <details id="additional-columns-details" class="additional-details">
+            <summary data-i18n="sectionAdditional"></summary>
+            <div class="field-grid three-col details-inner">
+              <label class="field">
+                <span id="lbl-col-4"></span>
+                <input id="f-date-sent" type="date" />
+              </label>
+              <label class="field">
+                <span id="lbl-col-7"></span>
+                <input id="f-processor" type="text" list="dl-processors" />
+              </label>
+              <label class="field">
+                <span id="lbl-col-8"></span>
+                <input id="f-date-handed" type="date" />
+              </label>
+              <label class="field">
+                <span id="lbl-col-9"></span>
+                <input id="f-date-completed" type="date" />
+              </label>
+              <label class="field">
+                <span id="lbl-col-11"></span>
+                <input id="f-completion-method" type="text" list="dl-methods" />
+              </label>
+              <label class="field">
+                <span id="lbl-col-13"></span>
+                <input id="f-archival-value" type="text" />
+              </label>
+              <label class="field">
+                <span id="lbl-col-14"></span>
+                <input id="f-retention-period" type="text" />
+              </label>
+              <label class="field span-2">
+                <span data-i18n="notesLabel"></span>
+                <input id="f-notes" type="text" />
+              </label>
+            </div>
+          </details>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" data-close-modal="entry-modal" data-i18n="cancelBtn"></button>
+            <button type="submit" class="btn btn-primary" data-i18n="saveBtn"></button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== SETTINGS & DATABASE MODAL ==================== -->
+    <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+      <div class="modal-dialog modal-md">
+        <div class="modal-header">
+          <h2 id="settings-modal-title" data-i18n="settingsTitle"></h2>
+          <button type="button" class="icon-close" data-close-modal="settings-modal" aria-label="Close">×</button>
+        </div>
+
+        <div class="modal-body settings-stack">
+          <!-- Display & Numbering -->
+          <form id="settings-form" class="settings-panel">
+            <h3 data-i18n="settingsTabDisplay"></h3>
+            <div class="field-grid two-col">
+              <label class="field">
+                <span data-i18n="languageLabel"></span>
+                <select id="s-language">
+                  <option value="tr">Türkçe (TR)</option>
+                  <option value="sk">Slovenčina (SK)</option>
+                </select>
+              </label>
+              <label class="checkbox-field">
+                <input id="s-bilingual" type="checkbox" />
+                <span data-i18n="bilingualHeadersLabel"></span>
+              </label>
+            </div>
+
+            <div class="field-grid two-col">
+              <label class="field">
+                <span data-i18n="nextSerialLabel"></span>
+                <input id="s-init-serial" type="number" min="1" step="1" class="mono" />
+              </label>
+              <label class="field">
+                <span data-i18n="nextDocLabel"></span>
+                <input id="s-init-doc" type="number" min="1" step="1" class="mono" />
+              </label>
+            </div>
+            <p class="muted-note" data-i18n="numberingNote"></p>
+
+            <div class="panel-actions">
+              <button type="submit" class="btn btn-primary btn-sm" data-i18n="saveSettingsBtn"></button>
+            </div>
+          </form>
+
+          <!-- Database & Backup -->
+          <div class="settings-panel">
+            <h3 data-i18n="settingsTabDatabase"></h3>
+            <label class="field">
+              <span data-i18n="dbPathLabel"></span>
+              <input id="s-db-path" type="text" readonly class="mono" />
+            </label>
+            <div class="panel-actions wrap">
+              <button type="button" id="open-db-folder-btn" class="btn btn-subtle btn-sm" data-i18n="openFolderBtn"></button>
+              <button type="button" id="backup-db-btn" class="btn btn-subtle btn-sm" data-i18n="backupDbBtn"></button>
+              <button type="button" id="export-csv-btn" class="btn btn-subtle btn-sm" data-i18n="exportCsvBtn"></button>
+            </div>
+          </div>
+
+          <!-- Change Password -->
+          <form id="password-form" class="settings-panel" novalidate>
+            <h3 data-i18n="settingsTabSecurity"></h3>
+            <div id="password-error" class="form-alert hidden" role="alert"></div>
+            <div class="field-grid three-col">
+              <label class="field">
+                <span data-i18n="currentPasswordLabel"></span>
+                <input id="p-current" type="password" required autocomplete="current-password" />
+              </label>
+              <label class="field">
+                <span data-i18n="newPasswordLabel"></span>
+                <input id="p-new" type="password" required autocomplete="new-password" />
+              </label>
+              <label class="field">
+                <span data-i18n="confirmNewPasswordLabel"></span>
+                <input id="p-confirm" type="password" required autocomplete="new-password" />
+              </label>
+            </div>
+            <div class="panel-actions">
+              <button type="submit" class="btn btn-subtle btn-sm" data-i18n="changePasswordBtn"></button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== DELETE CONFIRM MODAL ==================== -->
+    <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+      <div class="modal-dialog modal-sm">
+        <div class="modal-header">
+          <h2 id="delete-modal-title" data-i18n="deleteConfirmTitle"></h2>
+          <button type="button" class="icon-close" data-close-modal="delete-modal" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body">
+          <p id="delete-confirm-text" class="confirm-text"></p>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" data-close-modal="delete-modal" data-i18n="cancelBtn"></button>
+            <button type="button" id="confirm-delete-btn" class="btn btn-danger" data-i18n="confirmDeleteBtn"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Autocomplete Datalists -->
+    <datalist id="dl-senders"></datalist>
+    <datalist id="dl-addressees"></datalist>
+    <datalist id="dl-subjects"></datalist>
+    <datalist id="dl-processors"></datalist>
+    <datalist id="dl-methods"></datalist>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script src="i18n.js"></script>
     <script src="renderer.js"></script>
   </body>
 </html>
-
