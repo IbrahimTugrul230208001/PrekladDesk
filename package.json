@@ -5,7 +5,9 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "dev": "electron ."
+    "dev": "node scripts/dev.js",
+    "seed": "ELECTRON_RUN_AS_NODE=1 electron scripts/seed.js",
+    "test": "ELECTRON_RUN_AS_NODE=1 electron tests/repository.test.js"
   },
   "keywords": [
     "electron",
