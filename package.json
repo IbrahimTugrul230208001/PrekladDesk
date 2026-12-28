@@ -1,21 +1,63 @@
 {
   "name": "tamer-proje",
   "version": "1.0.0",
-  "description": "A starter Electron desktop application.",
+  "description": "PrekladDesk — Desktop registry application for an official embassy translator.",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
     "dev": "node scripts/dev.js",
-    "seed": "ELECTRON_RUN_AS_NODE=1 electron scripts/seed.js",
-    "test": "ELECTRON_RUN_AS_NODE=1 electron tests/repository.test.js"
+    "seed": "node scripts/run-electron-node.js scripts/seed.js",
+    "test": "node scripts/run-electron-node.js tests/repository.test.js",
+    "dist:win": "electron-builder --win"
   },
   "keywords": [
     "electron",
-    "desktop"
+    "desktop",
+    "translator",
+    "registry"
   ],
-  "author": "",
+  "author": "Ibrahim Tugrul",
   "license": "MIT",
+  "build": {
+    "appId": "com.prekladdesk.app",
+    "productName": "PrekladDesk",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "db/schema.sql",
+      "assets/icon.png",
+      "assets/icon.ico",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "PrekladDesk"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "IbrahimTugrul230208001",
+      "repo": "PrekladDesk"
+    }
+  },
   "devDependencies": {
-    "electron": "^44.0.0"
+    "electron": "^44.0.0",
+    "electron-builder": "^26.18.0"
   }
 }
