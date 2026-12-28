@@ -20,6 +20,13 @@
     },
     dbInfo: null,
     entries: [],
+    pagination: {
+      page: 1,
+      pageSize: 50,
+      totalEntries: 0,
+      totalDocuments: 0,
+      totalPages: 1
+    },
     stats: {
       totalEntries: 0,
       totalDocuments: 0,
@@ -286,8 +293,13 @@
   // ---------- Data Loading ----------
 
   async function refreshAllData() {
+    const queryPayload = {
+      ...state.filters,
+      page: state.pagination.page,
+      pageSize: state.pagination.pageSize
+    };
     const [entriesRes, statsRes, suggRes, dbRes, matchesRes] = await Promise.all([
-      api.entries.list(state.filters),
+      api.entries.listPage(queryPayload),
       api.entries.stats(),
       api.entries.suggestions(),
       api.db.info(),
@@ -296,7 +308,16 @@
         : Promise.resolve({ ok: true, data: [] })
     ]);
 
-    if (entriesRes.ok) state.entries = entriesRes.data;
+    if (entriesRes.ok) {
+      state.entries = entriesRes.data.items;
+      state.pagination = {
+        page: entriesRes.data.page,
+        pageSize: entriesRes.data.pageSize,
+        totalEntries: entriesRes.data.totalEntries,
+        totalDocuments: entriesRes.data.totalDocuments,
+        totalPages: entriesRes.data.totalPages
+      };
+    }
     if (statsRes.ok) state.stats = statsRes.data;
     if (suggRes.ok) state.suggestions = suggRes.data;
     if (dbRes.ok) state.dbInfo = dbRes.data;
@@ -310,9 +331,17 @@
     renderTable();
   }
 
-  async function refreshEntriesOnly() {
+  async function refreshEntriesOnly(resetPage = true) {
+    if (resetPage) {
+      state.pagination.page = 1;
+    }
+    const queryPayload = {
+      ...state.filters,
+      page: state.pagination.page,
+      pageSize: state.pagination.pageSize
+    };
     const [res, matchesRes] = await Promise.all([
-      api.entries.list(state.filters),
+      api.entries.listPage(queryPayload),
       state.filters.q.trim().length >= 2
         ? api.entries.searchSenders(state.filters.q)
         : Promise.resolve({ ok: true, data: [] })
@@ -320,7 +349,14 @@
 
     if (matchesRes.ok) state.matchingProfiles = matchesRes.data;
     if (res.ok) {
-      state.entries = res.data;
+      state.entries = res.data.items;
+      state.pagination = {
+        page: res.data.page,
+        pageSize: res.data.pageSize,
+        totalEntries: res.data.totalEntries,
+        totalDocuments: res.data.totalDocuments,
+        totalPages: res.data.totalPages
+      };
       renderMatchingProfiles();
       renderActiveChips();
       renderTable();
@@ -563,12 +599,14 @@
     headTr.appendChild(actionsTh);
     thead.appendChild(headTr);
 
-    // Count summary
-    const shownDocs = state.entries.reduce((sum, e) => sum + e.documents.length, 0);
+    // Count summary (across all pages matching active filters)
     $('#results-count').textContent = t('showingCount', {
-      shown: state.entries.length,
-      docs: shownDocs
+      shown: state.pagination.totalEntries,
+      docs: state.pagination.totalDocuments
     });
+
+    // Pagination footer
+    renderPaginationBar();
 
     // Empty state
     const isEmpty = state.entries.length === 0;
@@ -617,6 +655,38 @@
 
       tbody.appendChild(tr);
     }
+  }
+
+  function renderPaginationBar() {
+    const bar = $('#pagination-bar');
+    const { page, pageSize, totalEntries, totalPages } = state.pagination;
+
+    if (totalEntries === 0 || totalPages <= 1) {
+      bar.classList.add('hidden');
+      return;
+    }
+
+    const from = (page - 1) * pageSize + 1;
+    const to = Math.min(page * pageSize, totalEntries);
+
+    $('#pagination-range').textContent = t('paginationRange', {
+      from,
+      to,
+      total: totalEntries
+    });
+    $('#pagination-page').textContent = t('paginationPage', {
+      page,
+      totalPages
+    });
+
+    const prevBtn = $('#page-prev-btn');
+    const nextBtn = $('#page-next-btn');
+    prevBtn.textContent = `‹ ${t('prevPageBtn')}`;
+    nextBtn.textContent = `${t('nextPageBtn')} ›`;
+    prevBtn.disabled = page <= 1;
+    nextBtn.disabled = page >= totalPages;
+
+    bar.classList.remove('hidden');
   }
 
   function populateCell(td, colNum, entry) {
@@ -1297,7 +1367,7 @@
       const val = e.target.value;
       state.searchTimer = setTimeout(() => {
         state.filters.q = val;
-        refreshEntriesOnly();
+        refreshEntriesOnly(true);
       }, 160);
     });
 
@@ -1310,34 +1380,34 @@
 
     $('#filter-date-from').addEventListener('change', (e) => {
       state.filters.dateFrom = e.target.value;
-      refreshEntriesOnly();
+      refreshEntriesOnly(true);
     });
 
     $('#filter-date-to').addEventListener('change', (e) => {
       state.filters.dateTo = e.target.value;
-      refreshEntriesOnly();
+      refreshEntriesOnly(true);
     });
 
     $('#filter-addressee').addEventListener('change', (e) => {
       state.filters.addressee = e.target.value;
-      refreshEntriesOnly();
+      refreshEntriesOnly(true);
     });
 
     $('#filter-subject').addEventListener('change', (e) => {
       state.filters.subject = e.target.value;
-      refreshEntriesOnly();
+      refreshEntriesOnly(true);
     });
 
     $('#filter-author').addEventListener('change', (e) => {
       state.filters.addedBy = e.target.value;
-      refreshEntriesOnly();
+      refreshEntriesOnly(true);
     });
 
     $('#sort-toggle-btn').addEventListener('click', () => {
       state.filters.sortDir = state.filters.sortDir === 'desc' ? 'asc' : 'desc';
       $('#sort-toggle-btn').textContent =
         state.filters.sortDir === 'desc' ? `↓ ${t('sortNewest')}` : `↑ ${t('sortOldest')}`;
-      refreshEntriesOnly();
+      refreshEntriesOnly(true);
     });
 
     $('#clear-filters-btn').addEventListener('click', () => {
@@ -1354,7 +1424,22 @@
       $('#filter-addressee').value = '';
       $('#filter-subject').value = '';
       $('#filter-author').value = '';
-      refreshEntriesOnly();
+      refreshEntriesOnly(true);
+    });
+
+    // Pagination buttons
+    $('#page-prev-btn').addEventListener('click', async () => {
+      if (state.pagination.page <= 1) return;
+      state.pagination.page -= 1;
+      await refreshEntriesOnly(false);
+      $('#table-scroll').scrollTop = 0;
+    });
+
+    $('#page-next-btn').addEventListener('click', async () => {
+      if (state.pagination.page >= state.pagination.totalPages) return;
+      state.pagination.page += 1;
+      await refreshEntriesOnly(false);
+      $('#table-scroll').scrollTop = 0;
     });
 
     // New Entry buttons
