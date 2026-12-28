@@ -132,6 +132,16 @@ function registerIpcHandlers() {
     return repository.getAutocompleteSuggestions();
   });
 
+  handleIpc('entries:senderProfile', (_event, senderName) => {
+    requireAuth();
+    return repository.getSenderProfile(senderName);
+  });
+
+  handleIpc('entries:searchSenders', (_event, query) => {
+    requireAuth();
+    return repository.searchSenderProfiles(query);
+  });
+
   // ---------- Database Utilities ----------
   handleIpc('db:info', () => {
     requireAuth();

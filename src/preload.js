@@ -29,7 +29,9 @@ contextBridge.exposeInMainWorld('registryApi', {
     update: (id, payload) => ipcRenderer.invoke('entries:update', { id, payload }),
     delete: (id) => ipcRenderer.invoke('entries:delete', id),
     stats: () => ipcRenderer.invoke('entries:stats'),
-    suggestions: () => ipcRenderer.invoke('entries:suggestions')
+    suggestions: () => ipcRenderer.invoke('entries:suggestions'),
+    senderProfile: (senderName) => ipcRenderer.invoke('entries:senderProfile', senderName),
+    searchSenders: (query) => ipcRenderer.invoke('entries:searchSenders', query)
   },
 
   db: {
