@@ -196,6 +196,7 @@ function createWindow() {
     minWidth: 960,
     minHeight: 620,
     backgroundColor: '#f7f6f2',
+    icon: path.join(__dirname, '..', 'assets', 'icon.png'),
     title: 'Registratúrny denník — Kayıt Defteri',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
