@@ -399,7 +399,7 @@ class SqliteRegistryRepository {
     return { nextSerialNumber, nextDocumentNumber };
   }
 
-  listEntries(filters = {}) {
+  _buildEntriesWhere(filters = {}) {
     const where = [];
     const params = [];
 
@@ -478,6 +478,49 @@ class SqliteRegistryRepository {
 
     const sortDir = filters.sortDir === 'asc' ? 'ASC' : 'DESC';
     const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+    return { whereSql, params, sortDir };
+  }
+
+  _fetchDocumentsForEntries(entryIds) {
+    const docsByEntry = new Map();
+    if (!entryIds || entryIds.length === 0) return docsByEntry;
+
+    // Chunk IN (...) parameters well below SQLite's variable limit
+    const CHUNK_SIZE = 500;
+    for (let i = 0; i < entryIds.length; i += CHUNK_SIZE) {
+      const chunk = entryIds.slice(i, i + CHUNK_SIZE);
+      const placeholders = chunk.map(() => '?').join(', ');
+      const docs = this.db
+        .prepare(
+          `SELECT d.*, du.account_name AS created_by_name
+           FROM entry_documents d
+           LEFT JOIN users du ON du.id = d.created_by
+           WHERE d.entry_id IN (${placeholders})
+           ORDER BY d.entry_id ASC, d.sort_order ASC, d.document_number ASC`
+        )
+        .all(...chunk);
+
+      for (const doc of docs) {
+        const eid = Number(doc.entry_id);
+        if (!docsByEntry.has(eid)) docsByEntry.set(eid, []);
+        docsByEntry.get(eid).push({
+          id: Number(doc.id),
+          entryId: eid,
+          documentNumber: Number(doc.document_number),
+          subject: doc.subject,
+          sortOrder: Number(doc.sort_order),
+          createdBy: doc.created_by ? Number(doc.created_by) : null,
+          createdByName: doc.created_by_name || '',
+          createdAt: doc.created_at || ''
+        });
+      }
+    }
+
+    return docsByEntry;
+  }
+
+  listEntries(filters = {}) {
+    const { whereSql, params, sortDir } = this._buildEntriesWhere(filters);
 
     const entries = this.db
       .prepare(
@@ -492,34 +535,68 @@ class SqliteRegistryRepository {
     if (entries.length === 0) return [];
 
     const entryIds = entries.map((e) => Number(e.id));
-    const placeholders = entryIds.map(() => '?').join(', ');
-    const docs = this.db
-      .prepare(
-        `SELECT d.*, du.account_name AS created_by_name
-         FROM entry_documents d
-         LEFT JOIN users du ON du.id = d.created_by
-         WHERE d.entry_id IN (${placeholders})
-         ORDER BY d.entry_id ASC, d.sort_order ASC, d.document_number ASC`
-      )
-      .all(...entryIds);
-
-    const docsByEntry = new Map();
-    for (const doc of docs) {
-      const eid = Number(doc.entry_id);
-      if (!docsByEntry.has(eid)) docsByEntry.set(eid, []);
-      docsByEntry.get(eid).push({
-        id: Number(doc.id),
-        entryId: eid,
-        documentNumber: Number(doc.document_number),
-        subject: doc.subject,
-        sortOrder: Number(doc.sort_order),
-        createdBy: doc.created_by ? Number(doc.created_by) : null,
-        createdByName: doc.created_by_name || '',
-        createdAt: doc.created_at || ''
-      });
-    }
+    const docsByEntry = this._fetchDocumentsForEntries(entryIds);
 
     return entries.map((row) => this._formatEntry(row, docsByEntry.get(Number(row.id)) || []));
+  }
+
+  listEntriesPage(filters = {}) {
+    const { whereSql, params, sortDir } = this._buildEntriesWhere(filters);
+    const rawSize = Number(filters.pageSize);
+    const pageSize =
+      Number.isInteger(rawSize) && rawSize > 0 && rawSize <= 500 ? rawSize : 50;
+
+    const totalEntries = Number(
+      this.db
+        .prepare(
+          `SELECT COUNT(*) AS c
+           FROM registry_entries e
+           LEFT JOIN users eu ON eu.id = e.created_by
+           ${whereSql}`
+        )
+        .get(...params).c
+    );
+
+    const totalDocuments = Number(
+      this.db
+        .prepare(
+          `SELECT COUNT(*) AS c
+           FROM entry_documents d
+           JOIN registry_entries e ON e.id = d.entry_id
+           LEFT JOIN users eu ON eu.id = e.created_by
+           ${whereSql}`
+        )
+        .get(...params).c
+    );
+
+    const totalPages = Math.max(1, Math.ceil(totalEntries / pageSize));
+    const rawPage = Number(filters.page);
+    const page =
+      Number.isInteger(rawPage) && rawPage >= 1 ? Math.min(rawPage, totalPages) : 1;
+    const offset = (page - 1) * pageSize;
+
+    if (totalEntries === 0) {
+      return { items: [], totalEntries: 0, totalDocuments: 0, page: 1, pageSize, totalPages: 1 };
+    }
+
+    const entries = this.db
+      .prepare(
+        `SELECT e.*, eu.account_name AS created_by_name
+         FROM registry_entries e
+         LEFT JOIN users eu ON eu.id = e.created_by
+         ${whereSql}
+         ORDER BY e.serial_number ${sortDir}, e.id ${sortDir}
+         LIMIT ? OFFSET ?`
+      )
+      .all(...params, pageSize, offset);
+
+    const entryIds = entries.map((e) => Number(e.id));
+    const docsByEntry = this._fetchDocumentsForEntries(entryIds);
+    const items = entries.map((row) =>
+      this._formatEntry(row, docsByEntry.get(Number(row.id)) || [])
+    );
+
+    return { items, totalEntries, totalDocuments, page, pageSize, totalPages };
   }
 
   getEntryById(entryId) {

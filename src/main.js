@@ -98,6 +98,11 @@ function registerIpcHandlers() {
     return repository.listEntries(filters || {});
   });
 
+  handleIpc('entries:listPage', (_event, filters) => {
+    requireAuth();
+    return repository.listEntriesPage(filters || {});
+  });
+
   handleIpc('entries:get', (_event, id) => {
     requireAuth();
     return repository.getEntryById(id);

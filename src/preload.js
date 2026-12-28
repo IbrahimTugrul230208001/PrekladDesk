@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('registryApi', {
 
   entries: {
     list: (filters) => ipcRenderer.invoke('entries:list', filters),
+    listPage: (filters) => ipcRenderer.invoke('entries:listPage', filters),
     get: (id) => ipcRenderer.invoke('entries:get', id),
     nextNumbers: (dateReceived) => ipcRenderer.invoke('entries:nextNumbers', dateReceived),
     create: (payload) => ipcRenderer.invoke('entries:create', payload),
