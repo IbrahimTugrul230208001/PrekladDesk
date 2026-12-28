@@ -178,6 +178,26 @@ async function runTests() {
     assert.equal(byAuthor.length, 1);
     assert.equal(byAuthor[0].id, entry12.id);
 
+    // 7b. Client profile aggregation and search
+    const searchedProfiles = repo.searchSenderProfiles('Elifsu');
+    assert.equal(searchedProfiles.length, 1);
+    assert.equal(searchedProfiles[0].senderName, 'Elifsu Gültekin');
+    assert.equal(searchedProfiles[0].entryCount, 2);
+    assert.equal(searchedProfiles[0].documentCount, 7);
+
+    const profile = repo.getSenderProfile('Elifsu Gültekin');
+    assert.equal(profile.totalEntries, 2);
+    assert.equal(profile.totalDocuments, 7);
+    assert.equal(profile.firstDate, '2026-07-01');
+    assert.equal(profile.lastDate, '2027-01-03');
+    assert.ok(profile.details.includes('Bayraklı/İzmir'));
+    assert.ok(profile.registryMarks.includes('542 404 84 37'));
+    assert.ok(profile.addressees.includes('Fatoş H. Edu Master'));
+    const bankaSummary = profile.documentTypes.find((d) => d.subject === 'Banka');
+    assert.equal(bankaSummary.count, 2);
+    assert.equal(profile.entries[0].serialNumber, 12);
+    assert.equal(profile.entries[1].serialNumber, 11);
+
     // 8. Stats & autocomplete
     const stats = repo.getStats();
     assert.equal(stats.totalEntries, 2);
