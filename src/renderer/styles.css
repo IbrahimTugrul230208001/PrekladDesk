@@ -2,20 +2,22 @@
   --bg: #f6f5f0;
   --surface: #ffffff;
   --surface-muted: #faf9f5;
-  --surface-hover: #f2f5fa;
+  --surface-hover: #f3f8f4;
   --border: #e3e0d7;
   --border-strong: #cfcbbd;
-  --ink: #1b2230;
-  --ink-secondary: #566074;
-  --ink-muted: #7c8596;
-  --navy: #1b365d;
-  --navy-hover: #142947;
-  --navy-soft: #e9eff7;
+  --ink: #1b2420;
+  --ink-secondary: #4e5d56;
+  --ink-muted: #76847d;
+  --navy: #237a34;
+  --navy-hover: #1b6329;
+  --navy-soft: #eaf5ec;
+  --navy-border: #c5e2cb;
+  --navy-soft-hover: #daeedd;
   --gold: #9a7428;
   --gold-soft: #f8f2e4;
   --danger: #b42318;
   --danger-soft: #fef3f2;
-  --success: #067647;
+  --success: #1b6329;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -120,6 +122,21 @@ select:focus-visible {
   color: var(--ink);
 }
 
+.btn-icon {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--ink-secondary);
+}
+
+.btn-icon:hover {
+  background: var(--surface-muted);
+  border-color: var(--navy);
+  color: var(--navy);
+}
+
 .btn-danger {
   background: var(--danger);
   color: #ffffff;
@@ -165,27 +182,18 @@ select:focus-visible {
   color: #ffffff;
 }
 
-/* ==================== BRAND EMBLEM ==================== */
-.brand-emblem {
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  background: var(--navy);
-  color: #f4e6c6;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  font-size: 15px;
-  letter-spacing: 0.06em;
+/* ==================== BRAND LOGO ==================== */
+.brand-logo {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
   flex-shrink: 0;
-  border: 1px solid #2b4b7a;
+  display: block;
 }
 
-.brand-emblem.small {
-  width: 36px;
-  height: 36px;
-  font-size: 13px;
-  border-radius: 8px;
+.brand-logo.small {
+  width: 38px;
+  height: 38px;
 }
 
 /* ==================== AUTH SCREEN ==================== */
@@ -195,53 +203,60 @@ select:focus-visible {
   place-items: center;
   padding: 28px;
   background:
-    radial-gradient(circle at 12% 10%, rgb(27 54 93 / 7%), transparent 34rem),
-    radial-gradient(circle at 88% 92%, rgb(154 116 40 / 8%), transparent 30rem),
+    radial-gradient(circle at 12% 10%, rgb(35 122 52 / 7%), transparent 34rem),
+    radial-gradient(circle at 88% 92%, rgb(196 40 71 / 5%), transparent 30rem),
     var(--bg);
 }
 
 .auth-card {
-  width: min(100%, 540px);
+  position: relative;
+  width: min(100%, 410px);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
-  padding: 28px 30px;
+  padding: 28px 30px 30px;
 }
 
-.auth-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
+.auth-card.setup-mode {
+  width: min(100%, 540px);
 }
 
-.brand-mark {
+.auth-brand {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
+  text-align: center;
+  margin: 6px 0 22px;
 }
 
-.auth-eyebrow {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--gold);
+.auth-logo {
+  width: 128px;
+  height: 128px;
+  object-fit: contain;
+  display: block;
+}
+
+.auth-app-name {
+  margin-top: 10px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
 }
 
 .auth-title {
-  margin: 2px 0 0;
-  font-size: 20px;
-  line-height: 1.2;
+  margin: 10px 0 0;
+  font-size: 16px;
+  line-height: 1.25;
   color: var(--ink);
 }
 
 .auth-desc {
-  margin: 14px 0 20px;
+  margin: 8px 0 0;
   color: var(--ink-secondary);
   font-size: 13.5px;
+  max-width: 420px;
 }
 
 .auth-form {
@@ -263,7 +278,7 @@ select:focus-visible {
 
 .setup-divider strong {
   font-size: 13px;
-  color: var(--navy);
+  color: var(--ink);
 }
 
 .muted-note {
@@ -387,7 +402,7 @@ select:focus-visible {
   margin: 0;
   font-size: 16px;
   font-weight: 700;
-  color: var(--navy);
+  color: var(--ink);
   line-height: 1.2;
 }
 
@@ -421,7 +436,7 @@ select:focus-visible {
 
 .stat-value {
   font-size: 14px;
-  color: var(--navy);
+  color: var(--ink);
 }
 
 .topbar-actions {
@@ -544,7 +559,7 @@ select:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid #cad8ec;
+  border: 1px solid var(--navy-border);
   background: var(--navy-soft);
   color: var(--navy);
   border-radius: 999px;
@@ -556,7 +571,7 @@ select:focus-visible {
 }
 
 .profile-match-btn:hover {
-  background: #dae6f7;
+  background: var(--navy-soft-hover);
   border-color: var(--navy);
 }
 
@@ -661,7 +676,7 @@ select:focus-visible {
 
 .profile-kpi strong {
   font-size: 17px;
-  color: var(--navy);
+  color: var(--ink);
 }
 
 .profile-section h3 {
@@ -670,7 +685,7 @@ select:focus-visible {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--navy);
+  color: var(--ink);
 }
 
 .profile-type-pills {
@@ -734,7 +749,7 @@ select:focus-visible {
 .profile-entry-serial {
   font-family: var(--font-mono);
   font-weight: 700;
-  color: var(--navy);
+  color: var(--ink);
 }
 
 .profile-entry-date {
@@ -807,7 +822,7 @@ select:focus-visible {
   color: var(--navy);
   font-size: 12px;
   font-weight: 600;
-  border: 1px solid #c9d9ee;
+  border: 1px solid var(--navy-border);
 }
 
 .filter-chip button {
@@ -857,7 +872,7 @@ select:focus-visible {
   border-right: 1px solid var(--border);
   vertical-align: bottom;
   font-weight: 700;
-  color: var(--navy);
+  color: var(--ink);
   white-space: nowrap;
 }
 
@@ -911,7 +926,7 @@ select:focus-visible {
 .cell-serial {
   font-family: var(--font-mono);
   font-weight: 700;
-  color: var(--navy);
+  color: var(--ink);
   width: 68px;
 }
 
@@ -941,7 +956,7 @@ select:focus-visible {
 
 .addressee-link {
   font-weight: 500;
-  color: var(--navy);
+  color: var(--ink);
 }
 
 .sender-sub {
@@ -979,7 +994,7 @@ select:focus-visible {
 .author-pill {
   display: inline-flex;
   align-items: center;
-  border: 1px solid #d5e0ef;
+  border: 1px solid var(--navy-border);
   background: var(--navy-soft);
   color: var(--navy);
   border-radius: 999px;
@@ -992,7 +1007,7 @@ select:focus-visible {
 
 .author-pill:hover {
   border-color: var(--navy);
-  background: #dce7f6;
+  background: var(--navy-soft-hover);
 }
 
 .cell-mark {
@@ -1122,7 +1137,7 @@ select:focus-visible {
 .modal-header h2 {
   margin: 0;
   font-size: 16px;
-  color: var(--navy);
+  color: var(--ink);
 }
 
 .icon-close {
@@ -1167,7 +1182,7 @@ select:focus-visible {
   padding: 0 6px;
   font-size: 12px;
   font-weight: 700;
-  color: var(--navy);
+  color: var(--ink);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -1295,7 +1310,7 @@ select:focus-visible {
 .settings-panel h3 {
   margin: 0;
   font-size: 13.5px;
-  color: var(--navy);
+  color: var(--ink);
 }
 
 .panel-actions {
