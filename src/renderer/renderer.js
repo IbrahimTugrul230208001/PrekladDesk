@@ -261,13 +261,18 @@
       return;
     }
 
-    const { hasUsers, authenticated, user, settings, dbInfo } = res.data;
+    const { hasUsers, authenticated, user, settings, dbInfo, appVersion } = res.data;
     state.hasUsers = hasUsers;
     state.authenticated = authenticated;
     state.user = user;
     state.settings = settings;
     state.lang = settings.language || 'tr';
     state.dbInfo = dbInfo;
+
+    if (appVersion) {
+      const displayVersion = String(appVersion).replace(/^(\d+\.\d+)\.0$/, '$1');
+      $('#app-version-tag').textContent = `v${displayVersion}`;
+    }
 
     renderQuickPickChips();
 

@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell } = require('electron');
 const { createRepository } = require('./db');
 
 let mainWindow = null;
@@ -44,7 +44,8 @@ function registerIpcHandlers() {
     authenticated: Boolean(currentUser),
     user: currentUser,
     settings: repository.getSettings(),
-    dbInfo: currentUser ? repository.getDatabaseInfo() : null
+    dbInfo: currentUser ? repository.getDatabaseInfo() : null,
+    appVersion: app.getVersion()
   }));
 
   handleIpc('auth:registerFirstUser', (_event, payload) => {
@@ -197,7 +198,8 @@ function createWindow() {
     minHeight: 620,
     backgroundColor: '#f7f6f2',
     icon: path.join(__dirname, '..', 'assets', 'icon.png'),
-    title: 'Registratúrny denník — Kayıt Defteri',
+    title: 'PrekladDesk',
+    autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -205,6 +207,11 @@ function createWindow() {
       sandbox: true
     }
   });
+
+  if (process.platform !== 'darwin') {
+    Menu.setApplicationMenu(null);
+    mainWindow.removeMenu();
+  }
 
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   mainWindow.on('closed', () => {

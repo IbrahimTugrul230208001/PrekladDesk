@@ -398,12 +398,31 @@ select:focus-visible {
   min-width: 0;
 }
 
+.app-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .app-title {
   margin: 0;
   font-size: 16px;
   font-weight: 700;
   color: var(--ink);
   line-height: 1.2;
+}
+
+.version-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  background: var(--surface-muted);
+  border: 1px solid var(--border-strong);
+  line-height: 1.4;
 }
 
 .app-subtitle {
