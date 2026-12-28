@@ -49,6 +49,8 @@
     pendingDeleteEntry: null,
     activeProfile: null,
     matchingProfiles: [],
+    autoFilledFromSender: '',
+    autoFilledValues: { senderDetails: '', addressee: '', registryMark: '' },
     toastTimer: null,
     searchTimer: null
   };
@@ -148,15 +150,14 @@
       btn.classList.toggle('active', btn.dataset.lang === state.lang);
     });
 
-    // Auth dynamic text
-    if (!state.hasUsers) {
-      $('#auth-eyebrow').textContent = t('setupEyebrow');
+    // Auth dynamic text (shown only for first-time setup; login is minimalist logo + inputs)
+    const isSetup = !state.hasUsers;
+    $('#auth-card').classList.toggle('setup-mode', isSetup);
+    $('#auth-title').classList.toggle('hidden', !isSetup);
+    $('#auth-desc').classList.toggle('hidden', !isSetup);
+    if (isSetup) {
       $('#auth-title').textContent = t('setupTitle');
       $('#auth-desc').textContent = t('setupDesc');
-    } else {
-      $('#auth-eyebrow').textContent = t('loginEyebrow');
-      $('#auth-title').textContent = t('loginTitle');
-      $('#auth-desc').textContent = t('loginDesc');
     }
 
     // Placeholders
@@ -186,11 +187,15 @@
       $('#app-subtitle').textContent = t('appSubtitle');
     }
 
-    // Column mode & sort toggle labels
+    // Column mode, lock tooltip & sort toggle labels
     const colBtn = $('#toggle-columns-btn');
     const isAll = state.settings.columnMode === 'all';
-    colBtn.textContent = isAll ? t('allColumns') : t('compactColumns');
+    colBtn.textContent = isAll ? t('showFewerColumns') : t('showMoreColumns');
     colBtn.classList.toggle('active', isAll);
+
+    const lockBtn = $('#logout-btn');
+    lockBtn.title = t('logoutBtn');
+    lockBtn.setAttribute('aria-label', t('logoutBtn'));
 
     $('#sort-toggle-btn').textContent =
       state.filters.sortDir === 'desc' ? `↓ ${t('sortNewest')}` : `↑ ${t('sortOldest')}`;
@@ -1018,6 +1023,12 @@
 
   async function openNewEntryModal(prefill = null) {
     state.editingEntryId = null;
+    state.autoFilledFromSender = prefill?.senderName || '';
+    state.autoFilledValues = {
+      senderDetails: prefill?.senderDetails || '',
+      addressee: prefill?.addressee || '',
+      registryMark: prefill?.registryMark || ''
+    };
     $('#entry-form-error').classList.add('hidden');
     $('#entry-modal-title').textContent = t('modalNewEntry');
 
@@ -1056,6 +1067,8 @@
 
   function openEditEntryModal(entry) {
     state.editingEntryId = entry.id;
+    state.autoFilledFromSender = '';
+    state.autoFilledValues = { senderDetails: '', addressee: '', registryMark: '' };
     $('#entry-form-error').classList.add('hidden');
     $('#entry-modal-title').textContent = t('modalEditEntry', { serial: entry.serialNumber });
 
@@ -1120,6 +1133,47 @@
       count: entry.documents.length
     });
     openModal('delete-modal');
+  }
+
+  async function tryAutoFillFromExistingSender(rawName) {
+    if (state.editingEntryId) return;
+    const name = String(rawName || '').trim();
+    if (name.length < 2) return;
+    if (state.autoFilledFromSender.toLowerCase() === name.toLowerCase()) return;
+
+    const knownMatch = (state.suggestions.senders || []).some(
+      (s) => s.toLowerCase() === name.toLowerCase()
+    );
+    if (!knownMatch) return;
+
+    const res = await api.entries.senderProfile(name);
+    if (!res.ok || !res.data || !res.data.entries.length) return;
+
+    const profile = res.data;
+    const latest = profile.entries[0];
+    const nextValues = {
+      senderDetails: latest.senderDetails || profile.details[0] || '',
+      addressee: latest.addressee || profile.addressees[0] || '',
+      registryMark: latest.registryMark || profile.registryMarks[0] || ''
+    };
+
+    const fieldMap = [
+      ['senderDetails', '#f-sender-details'],
+      ['addressee', '#f-addressee'],
+      ['registryMark', '#f-registry-mark']
+    ];
+
+    for (const [key, selector] of fieldMap) {
+      const input = $(selector);
+      const currentVal = input.value.trim();
+      const prevAuto = state.autoFilledValues[key] || '';
+      if (!currentVal || currentVal === prevAuto) {
+        input.value = nextValues[key];
+        state.autoFilledValues[key] = nextValues[key];
+      }
+    }
+
+    state.autoFilledFromSender = profile.senderName;
   }
 
   // ---------- Event Listeners ----------
@@ -1336,6 +1390,14 @@
       inputs.forEach((inp, idx) => {
         inp.value = String(startNum + idx);
       });
+    });
+
+    // Auto-fill client details, agency, and phone when selecting a known sender in New Entry
+    $('#f-sender-name').addEventListener('input', (e) => {
+      tryAutoFillFromExistingSender(e.target.value);
+    });
+    $('#f-sender-name').addEventListener('change', (e) => {
+      tryAutoFillFromExistingSender(e.target.value);
     });
 
     // Save Entry form
