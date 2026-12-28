@@ -235,6 +235,36 @@ async function runTests() {
     assert.equal(savedSettings.language, 'sk');
     assert.equal(savedSettings.columnMode, 'all');
 
+    // 12. Server-side pagination (50 entries per page)
+    for (let i = 0; i < 64; i += 1) {
+      repo.createEntry(
+        {
+          serialNumber: 100 + i,
+          dateReceived: '2027-02-01',
+          senderName: `Client ${i}`,
+          documents: [{ documentNumber: 271000 + i, subject: 'Banka' }]
+        },
+        user.id
+      );
+    }
+
+    // Total entries now = 1 (entry12) + 64 = 65; total documents = 2 + 64 = 66
+    const page1 = repo.listEntriesPage({ page: 1, pageSize: 50 });
+    assert.equal(page1.items.length, 50);
+    assert.equal(page1.totalEntries, 65);
+    assert.equal(page1.totalDocuments, 66);
+    assert.equal(page1.totalPages, 2);
+    assert.equal(page1.page, 1);
+
+    const page2 = repo.listEntriesPage({ page: 2, pageSize: 50 });
+    assert.equal(page2.items.length, 15);
+    assert.equal(page2.page, 2);
+
+    // Out-of-range page clamps safely to last valid page
+    const clamped = repo.listEntriesPage({ page: 99, pageSize: 50 });
+    assert.equal(clamped.page, 2);
+    assert.equal(clamped.items.length, 15);
+
     console.log('All repository tests passed ✓');
   } finally {
     repo.close();
