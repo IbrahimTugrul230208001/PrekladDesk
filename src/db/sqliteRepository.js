@@ -770,6 +770,99 @@ class SqliteRegistryRepository {
     };
   }
 
+  searchSenderProfiles(query, limit = 6) {
+    const q = cleanText(query);
+    if (q.length < 2) return [];
+
+    const like = `%${q}%`;
+    const rows = this.db
+      .prepare(
+        `SELECT
+           e.sender_name AS sender_name,
+           COUNT(DISTINCT e.id) AS entry_count,
+           COUNT(d.id) AS document_count,
+           MAX(e.date_received) AS last_date,
+           (
+             SELECT e2.sender_details
+             FROM registry_entries e2
+             WHERE e2.sender_name = e.sender_name COLLATE NOCASE AND e2.sender_details != ''
+             ORDER BY e2.date_received DESC, e2.id DESC
+             LIMIT 1
+           ) AS latest_details
+         FROM registry_entries e
+         LEFT JOIN entry_documents d ON d.entry_id = e.id
+         WHERE e.sender_name LIKE ?
+            OR e.sender_details LIKE ?
+            OR e.registry_mark LIKE ?
+         GROUP BY LOWER(e.sender_name)
+         ORDER BY last_date DESC, entry_count DESC
+         LIMIT ?`
+      )
+      .all(like, like, like, limit);
+
+    return rows.map((r) => ({
+      senderName: r.sender_name,
+      entryCount: Number(r.entry_count),
+      documentCount: Number(r.document_count),
+      lastDate: r.last_date || '',
+      latestDetails: r.latest_details || ''
+    }));
+  }
+
+  getSenderProfile(senderName) {
+    const name = cleanText(senderName);
+    if (!name) {
+      throw createAppError('VALIDATION_ERROR', 'Sender name is required.', { field: 'senderName' });
+    }
+
+    const entries = this.listEntries({ senderName: name, sortDir: 'desc' });
+    if (entries.length === 0) return null;
+
+    // Sort chronologically (newest date first, then highest serial)
+    entries.sort((a, b) => {
+      if (a.dateReceived !== b.dateReceived) {
+        return b.dateReceived.localeCompare(a.dateReceived);
+      }
+      return b.serialNumber - a.serialNumber;
+    });
+
+    const detailsSet = new Set();
+    const marksSet = new Set();
+    const addresseesSet = new Set();
+    const subjectCounts = new Map();
+    let totalDocuments = 0;
+
+    for (const entry of entries) {
+      if (entry.senderDetails) detailsSet.add(entry.senderDetails);
+      if (entry.registryMark) marksSet.add(entry.registryMark);
+      if (entry.addressee) addresseesSet.add(entry.addressee);
+
+      for (const doc of entry.documents) {
+        totalDocuments += 1;
+        const key = doc.subject;
+        subjectCounts.set(key, (subjectCounts.get(key) || 0) + 1);
+      }
+    }
+
+    const dates = entries.map((e) => e.dateReceived).filter(Boolean).sort();
+    const documentTypes = Array.from(subjectCounts.entries())
+      .map(([subject, count]) => ({ subject, count }))
+      .sort((a, b) => b.count - a.count || a.subject.localeCompare(b.subject));
+
+    return {
+      senderName: entries[0].senderName,
+      totalEntries: entries.length,
+      totalDocuments,
+      firstDate: dates[0] || '',
+      lastDate: dates[dates.length - 1] || '',
+      details: Array.from(detailsSet),
+      registryMarks: Array.from(marksSet),
+      addressees: Array.from(addresseesSet),
+      documentTypes,
+      entries
+    };
+  }
+
   // ---------- Backup & Export ----------
 
   async backupToFile(destinationPath) {
