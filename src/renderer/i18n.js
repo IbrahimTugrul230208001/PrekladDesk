@@ -30,9 +30,9 @@ window.I18N = {
     statEntries: 'Toplam Kayıt',
     statDocuments: 'Toplam Belge',
     statThisMonth: 'Bu Ay Belge',
-    compactColumns: 'Temel Sütunlar',
-    allColumns: 'Tüm 14 Sütun',
-    settingsBtn: 'Ayarlar & Yedek',
+    showMoreColumns: 'Daha Fazla Sütun',
+    showFewerColumns: 'Daha Az Sütun',
+    settingsBtn: 'Ayarlar',
     logoutBtn: 'Kilitle',
 
     // Toolbar & filters
@@ -123,7 +123,7 @@ window.I18N = {
     saveBtn: 'Kaydet',
 
     // Settings Modal
-    settingsTitle: 'Ayarlar ve Veritabanı',
+    settingsTitle: 'Ayarlar',
     settingsTabDisplay: 'Görünüm ve Numaralandırma',
     languageLabel: 'Arayüz Dili',
     bilingualHeadersLabel: 'Sütun başlıklarında resmi Slovakça adlarını da göster',
@@ -199,9 +199,9 @@ window.I18N = {
     statEntries: 'Záznamy spolu',
     statDocuments: 'Dokumenty spolu',
     statThisMonth: 'Tento mesiac',
-    compactColumns: 'Hlavné stĺpce',
-    allColumns: 'Všetkých 14 stĺpcov',
-    settingsBtn: 'Nastavenia a záloha',
+    showMoreColumns: 'Viac stĺpcov',
+    showFewerColumns: 'Menej stĺpcov',
+    settingsBtn: 'Nastavenia',
     logoutBtn: 'Zamknúť',
 
     // Toolbar & filters
@@ -292,7 +292,7 @@ window.I18N = {
     saveBtn: 'Uložiť',
 
     // Settings Modal
-    settingsTitle: 'Nastavenia a databáza',
+    settingsTitle: 'Nastavenia',
     settingsTabDisplay: 'Zobrazenie a číslovanie',
     languageLabel: 'Jazyk rozhrania',
     bilingualHeadersLabel: 'Zobrazovať dvojjazyčné podnadpisy v hlavičke tabuľky',
