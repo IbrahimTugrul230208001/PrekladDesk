@@ -156,6 +156,7 @@
             <span id="results-count" class="results-count"></span>
           </div>
 
+          <div id="profile-matches" class="profile-matches hidden"></div>
           <div id="active-chips" class="active-chips hidden"></div>
         </section>
 
@@ -327,20 +328,6 @@
             </div>
           </form>
 
-          <!-- Database & Backup -->
-          <div class="settings-panel">
-            <h3 data-i18n="settingsTabDatabase"></h3>
-            <label class="field">
-              <span data-i18n="dbPathLabel"></span>
-              <input id="s-db-path" type="text" readonly class="mono" />
-            </label>
-            <div class="panel-actions wrap">
-              <button type="button" id="open-db-folder-btn" class="btn btn-subtle btn-sm" data-i18n="openFolderBtn"></button>
-              <button type="button" id="backup-db-btn" class="btn btn-subtle btn-sm" data-i18n="backupDbBtn"></button>
-              <button type="button" id="export-csv-btn" class="btn btn-subtle btn-sm" data-i18n="exportCsvBtn"></button>
-            </div>
-          </div>
-
           <!-- Change Password -->
           <form id="password-form" class="settings-panel" novalidate>
             <h3 data-i18n="settingsTabSecurity"></h3>
@@ -363,6 +350,60 @@
               <button type="submit" class="btn btn-subtle btn-sm" data-i18n="changePasswordBtn"></button>
             </div>
           </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== CLIENT PROFILE MODAL ==================== -->
+    <div id="profile-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-header">
+          <div class="profile-header-title">
+            <div id="profile-avatar" class="profile-avatar" aria-hidden="true"></div>
+            <div>
+              <p class="profile-eyebrow" data-i18n="profileTitle"></p>
+              <h2 id="profile-modal-title"></h2>
+            </div>
+          </div>
+          <button type="button" class="icon-close" data-close-modal="profile-modal" aria-label="Close">×</button>
+        </div>
+
+        <div class="modal-body profile-body">
+          <div id="profile-meta" class="profile-meta hidden"></div>
+
+          <div class="profile-kpis">
+            <div class="profile-kpi">
+              <span data-i18n="profileTotalEntries"></span>
+              <strong id="profile-kpi-entries" class="mono">0</strong>
+            </div>
+            <div class="profile-kpi">
+              <span data-i18n="profileTotalDocs"></span>
+              <strong id="profile-kpi-docs" class="mono">0</strong>
+            </div>
+            <div class="profile-kpi">
+              <span data-i18n="profileFirstVisit"></span>
+              <strong id="profile-kpi-first" class="mono">—</strong>
+            </div>
+            <div class="profile-kpi">
+              <span data-i18n="profileLastVisit"></span>
+              <strong id="profile-kpi-last" class="mono">—</strong>
+            </div>
+          </div>
+
+          <section class="profile-section">
+            <h3 data-i18n="profileDocSummary"></h3>
+            <div id="profile-doc-summary" class="profile-type-pills"></div>
+          </section>
+
+          <section class="profile-section">
+            <h3 data-i18n="profileHistoryTitle"></h3>
+            <div id="profile-history" class="profile-history"></div>
+          </section>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" data-close-modal="profile-modal" data-i18n="cancelBtn"></button>
+            <button type="button" id="profile-new-entry-btn" class="btn btn-primary" data-i18n="profileNewEntryBtn"></button>
+          </div>
         </div>
       </div>
     </div>

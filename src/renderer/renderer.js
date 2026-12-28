@@ -47,6 +47,8 @@
     },
     editingEntryId: null,
     pendingDeleteEntry: null,
+    activeProfile: null,
+    matchingProfiles: [],
     toastTimer: null,
     searchTimer: null
   };
@@ -90,6 +92,16 @@
     const mm = String(d.getMonth() + 1).padStart(2, '0');
     const dd = String(d.getDate()).padStart(2, '0');
     return `${yyyy}-${mm}-${dd}`;
+  }
+
+  function getInitials(name) {
+    const parts = String(name || '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (parts.length === 0) return '?';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   }
 
   function mapErrorMessage(res) {
@@ -184,8 +196,12 @@
       state.filters.sortDir === 'desc' ? `↓ ${t('sortNewest')}` : `↑ ${t('sortOldest')}`;
 
     renderFilterDropdowns();
+    renderMatchingProfiles();
     renderActiveChips();
     renderTable();
+    if (state.activeProfile && !$('#profile-modal').classList.contains('hidden')) {
+      renderProfileModal(state.activeProfile);
+    }
 
     // Update doc row placeholders if modal is open
     document.querySelectorAll('.doc-num-input').forEach((inp) => {
@@ -260,32 +276,86 @@
   // ---------- Data Loading ----------
 
   async function refreshAllData() {
-    const [entriesRes, statsRes, suggRes, dbRes] = await Promise.all([
+    const [entriesRes, statsRes, suggRes, dbRes, matchesRes] = await Promise.all([
       api.entries.list(state.filters),
       api.entries.stats(),
       api.entries.suggestions(),
-      api.db.info()
+      api.db.info(),
+      state.filters.q.trim().length >= 2
+        ? api.entries.searchSenders(state.filters.q)
+        : Promise.resolve({ ok: true, data: [] })
     ]);
 
     if (entriesRes.ok) state.entries = entriesRes.data;
     if (statsRes.ok) state.stats = statsRes.data;
     if (suggRes.ok) state.suggestions = suggRes.data;
     if (dbRes.ok) state.dbInfo = dbRes.data;
+    if (matchesRes.ok) state.matchingProfiles = matchesRes.data;
 
     renderStats();
     renderDatalists();
     renderFilterDropdowns();
+    renderMatchingProfiles();
     renderActiveChips();
     renderTable();
   }
 
   async function refreshEntriesOnly() {
-    const res = await api.entries.list(state.filters);
+    const [res, matchesRes] = await Promise.all([
+      api.entries.list(state.filters),
+      state.filters.q.trim().length >= 2
+        ? api.entries.searchSenders(state.filters.q)
+        : Promise.resolve({ ok: true, data: [] })
+    ]);
+
+    if (matchesRes.ok) state.matchingProfiles = matchesRes.data;
     if (res.ok) {
       state.entries = res.data;
+      renderMatchingProfiles();
       renderActiveChips();
       renderTable();
     }
+  }
+
+  function renderMatchingProfiles() {
+    const container = $('#profile-matches');
+    container.replaceChildren();
+
+    if (!state.matchingProfiles || state.matchingProfiles.length === 0) {
+      container.classList.add('hidden');
+      return;
+    }
+
+    const label = document.createElement('span');
+    label.className = 'profile-matches-label';
+    label.textContent = t('matchingProfilesLabel');
+    container.appendChild(label);
+
+    for (const p of state.matchingProfiles) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'profile-match-btn';
+
+      const avatar = document.createElement('span');
+      avatar.className = 'profile-match-avatar';
+      avatar.textContent = getInitials(p.senderName);
+      btn.appendChild(avatar);
+
+      btn.appendChild(document.createTextNode(p.senderName));
+
+      const meta = document.createElement('span');
+      meta.className = 'profile-match-meta';
+      meta.textContent = t('profileChipMeta', {
+        entries: p.entryCount,
+        docs: p.documentCount
+      });
+      btn.appendChild(meta);
+
+      btn.addEventListener('click', () => openSenderProfile(p.senderName));
+      container.appendChild(btn);
+    }
+
+    container.classList.remove('hidden');
   }
 
   function renderStats() {
@@ -557,10 +627,7 @@
         btn.className = 'sender-link';
         btn.title = t('clickToFilterPerson');
         btn.textContent = entry.senderName;
-        btn.addEventListener('click', () => {
-          state.filters.senderName = entry.senderName;
-          refreshEntriesOnly();
-        });
+        btn.addEventListener('click', () => openSenderProfile(entry.senderName));
         td.appendChild(btn);
 
         if (entry.senderDetails) {
@@ -787,7 +854,169 @@
     return { numInput, subjInput };
   }
 
-  async function openNewEntryModal() {
+  async function openSenderProfile(senderName) {
+    const res = await api.entries.senderProfile(senderName);
+    if (!res.ok || !res.data) {
+      showToast(mapErrorMessage(res), true);
+      return;
+    }
+    state.activeProfile = res.data;
+    renderProfileModal(res.data);
+    openModal('profile-modal');
+  }
+
+  function renderProfileModal(profile) {
+    $('#profile-avatar').textContent = getInitials(profile.senderName);
+    $('#profile-modal-title').textContent = profile.senderName;
+
+    $('#profile-kpi-entries').textContent = String(profile.totalEntries);
+    $('#profile-kpi-docs').textContent = String(profile.totalDocuments);
+    $('#profile-kpi-first').textContent = formatDisplayDate(profile.firstDate);
+    $('#profile-kpi-last').textContent = formatDisplayDate(profile.lastDate);
+
+    // Metadata badges (details, phones, agencies)
+    const metaEl = $('#profile-meta');
+    metaEl.replaceChildren();
+    const addMetaBadge = (prefixKey, items) => {
+      if (!items || items.length === 0) return;
+      const badge = document.createElement('span');
+      badge.className = 'profile-meta-badge';
+      badge.appendChild(document.createTextNode(`${t(prefixKey)} `));
+      const strong = document.createElement('strong');
+      strong.textContent = items.join(', ');
+      badge.appendChild(strong);
+      metaEl.appendChild(badge);
+    };
+    addMetaBadge('profileDetailsPrefix', profile.details);
+    addMetaBadge('profilePhonePrefix', profile.registryMarks);
+    addMetaBadge('profileAgencyPrefix', profile.addressees);
+    metaEl.classList.toggle('hidden', metaEl.childElementCount === 0);
+
+    // Document type summary pills
+    const summaryEl = $('#profile-doc-summary');
+    summaryEl.replaceChildren();
+    for (const item of profile.documentTypes) {
+      const pill = document.createElement('span');
+      pill.className = 'profile-type-pill';
+      pill.appendChild(document.createTextNode(item.subject));
+      const cnt = document.createElement('span');
+      cnt.className = 'profile-type-count';
+      cnt.textContent = `×${item.count}`;
+      pill.appendChild(cnt);
+      summaryEl.appendChild(pill);
+    }
+
+    // Chronological entries & sent documents
+    const historyEl = $('#profile-history');
+    historyEl.replaceChildren();
+    const c = dict().columns;
+
+    for (const entry of profile.entries) {
+      const card = document.createElement('div');
+      card.className = 'profile-entry-card';
+
+      const head = document.createElement('div');
+      head.className = 'profile-entry-head';
+
+      const info = document.createElement('div');
+      info.className = 'profile-entry-info';
+
+      const serial = document.createElement('span');
+      serial.className = 'profile-entry-serial';
+      serial.textContent = `#${entry.serialNumber}`;
+      info.appendChild(serial);
+
+      const dateSpan = document.createElement('span');
+      dateSpan.className = 'profile-entry-date';
+      dateSpan.textContent = formatDisplayDate(entry.dateReceived);
+      info.appendChild(dateSpan);
+
+      if (entry.addressee) {
+        const ag = document.createElement('span');
+        ag.className = 'profile-entry-agency';
+        ag.textContent = entry.addressee;
+        info.appendChild(ag);
+      }
+
+      if (entry.dateCompleted) {
+        const comp = document.createElement('span');
+        comp.className = 'cell-muted';
+        comp.textContent = `${t('profileCompletedLabel')} ${formatDisplayDate(entry.dateCompleted)}`;
+        info.appendChild(comp);
+      }
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'row-btn';
+      editBtn.textContent = t('editBtn');
+      editBtn.addEventListener('click', () => {
+        closeModal('profile-modal');
+        openEditEntryModal(entry);
+      });
+
+      head.appendChild(info);
+      head.appendChild(editBtn);
+      card.appendChild(head);
+
+      const table = document.createElement('table');
+      table.className = 'profile-docs-table';
+
+      const thead = document.createElement('thead');
+      const htr = document.createElement('tr');
+      [c[5].label, c[6].label, t('colAddedBy')].forEach((heading) => {
+        const th = document.createElement('th');
+        th.textContent = heading;
+        htr.appendChild(th);
+      });
+      thead.appendChild(htr);
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      for (const doc of entry.documents) {
+        const tr = document.createElement('tr');
+
+        const tdNum = document.createElement('td');
+        tdNum.className = 'doc-line-num';
+        tdNum.textContent = String(doc.documentNumber);
+
+        const tdSubj = document.createElement('td');
+        tdSubj.textContent = doc.subject;
+
+        const tdAuth = document.createElement('td');
+        const author = doc.createdByName || entry.createdByName || '';
+        if (author) {
+          const pill = document.createElement('span');
+          pill.className = 'author-pill';
+          pill.textContent = author;
+          tdAuth.appendChild(pill);
+        } else {
+          tdAuth.className = 'cell-muted';
+          tdAuth.textContent = '—';
+        }
+
+        tr.appendChild(tdNum);
+        tr.appendChild(tdSubj);
+        tr.appendChild(tdAuth);
+        tbody.appendChild(tr);
+      }
+      table.appendChild(tbody);
+      card.appendChild(table);
+
+      if (entry.notes || entry.completionMethod) {
+        const noteBar = document.createElement('div');
+        noteBar.className = 'profile-entry-note';
+        const parts = [];
+        if (entry.completionMethod) parts.push(`${c[11].label}: ${entry.completionMethod}`);
+        if (entry.notes) parts.push(entry.notes);
+        noteBar.textContent = parts.join(' · ');
+        card.appendChild(noteBar);
+      }
+
+      historyEl.appendChild(card);
+    }
+  }
+
+  async function openNewEntryModal(prefill = null) {
     state.editingEntryId = null;
     $('#entry-form-error').classList.add('hidden');
     $('#entry-modal-title').textContent = t('modalNewEntry');
@@ -799,10 +1028,10 @@
 
     $('#f-serial').value = String(nextSerial);
     $('#f-date-received').value = today;
-    $('#f-sender-name').value = '';
-    $('#f-sender-details').value = '';
-    $('#f-addressee').value = '';
-    $('#f-registry-mark').value = '';
+    $('#f-sender-name').value = prefill?.senderName || '';
+    $('#f-sender-details').value = prefill?.senderDetails || '';
+    $('#f-addressee').value = prefill?.addressee || '';
+    $('#f-registry-mark').value = prefill?.registryMark || '';
 
     $('#f-date-sent').value = '';
     $('#f-processor').value = '';
@@ -818,7 +1047,11 @@
     addDocumentRow(nextDoc, '');
 
     openModal('entry-modal');
-    $('#f-sender-name').focus();
+    if (prefill?.senderName) {
+      document.querySelector('#doc-rows-container .doc-subject-input')?.focus();
+    } else {
+      $('#f-sender-name').focus();
+    }
   }
 
   function openEditEntryModal(entry) {
@@ -873,7 +1106,6 @@
     $('#s-bilingual').checked = Boolean(state.settings.bilingualHeaders);
     $('#s-init-serial').value = String(state.settings.initialSerialNumber);
     $('#s-init-doc').value = String(state.settings.initialDocumentNumber);
-    $('#s-db-path').value = state.dbInfo ? state.dbInfo.path : '';
     $('#p-current').value = '';
     $('#p-new').value = '';
     $('#p-confirm').value = '';
@@ -911,7 +1143,7 @@
     // Global keyboard shortcuts
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        ['entry-modal', 'settings-modal', 'delete-modal'].forEach(closeModal);
+        ['entry-modal', 'settings-modal', 'delete-modal', 'profile-modal'].forEach(closeModal);
       }
       if (!state.authenticated) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -1010,6 +1242,13 @@
       }, 160);
     });
 
+    $('#search-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && state.matchingProfiles.length === 1) {
+        e.preventDefault();
+        openSenderProfile(state.matchingProfiles[0].senderName);
+      }
+    });
+
     $('#filter-date-from').addEventListener('change', (e) => {
       state.filters.dateFrom = e.target.value;
       refreshEntriesOnly();
@@ -1060,8 +1299,22 @@
     });
 
     // New Entry buttons
-    $('#new-entry-btn').addEventListener('click', openNewEntryModal);
-    $('#empty-cta-btn').addEventListener('click', openNewEntryModal);
+    $('#new-entry-btn').addEventListener('click', () => openNewEntryModal());
+    $('#empty-cta-btn').addEventListener('click', () => openNewEntryModal());
+
+    // Client Profile modal actions
+    $('#profile-new-entry-btn').addEventListener('click', () => {
+      if (!state.activeProfile) return;
+      const latest = state.activeProfile.entries[0] || {};
+      const prefill = {
+        senderName: state.activeProfile.senderName,
+        senderDetails: latest.senderDetails || state.activeProfile.details[0] || '',
+        addressee: latest.addressee || state.activeProfile.addressees[0] || '',
+        registryMark: latest.registryMark || state.activeProfile.registryMarks[0] || ''
+      };
+      closeModal('profile-modal');
+      openNewEntryModal(prefill);
+    });
 
     // Add document row inside entry modal
     $('#add-doc-row-btn').addEventListener('click', () => {
@@ -1169,48 +1422,6 @@
       state.lang = res.data.language;
       applyTranslations();
       showToast(t('toastSettingsSaved'));
-    });
-
-    $('#open-db-folder-btn').addEventListener('click', async () => {
-      await api.db.openFolder();
-    });
-
-    $('#backup-db-btn').addEventListener('click', async () => {
-      const res = await api.db.backup();
-      if (!res.ok) {
-        showToast(mapErrorMessage(res), true);
-      } else if (!res.data.canceled) {
-        showToast(t('toastBackupDone'));
-      }
-    });
-
-    $('#export-csv-btn').addEventListener('click', async () => {
-      const c = dict().columns;
-      const headers = [
-        `1 - ${c[1].label}`,
-        `2 - ${c[2].label}`,
-        `3 - ${c[3].label}`,
-        `3b - ${t('senderDetailsLabel')}`,
-        `4 - ${c[4].label}`,
-        `5 - ${c[5].label}`,
-        `6 - ${c[6].label}`,
-        `7 - ${c[7].label}`,
-        `8 - ${c[8].label}`,
-        `9 - ${c[9].label}`,
-        `10 - ${c[10].label}`,
-        `11 - ${c[11].label}`,
-        `12 - ${c[12].label}`,
-        `13 - ${c[13].label}`,
-        `14 - ${c[14].label}`,
-        t('colAddedBy'),
-        t('notesLabel')
-      ];
-      const res = await api.db.exportCsv({ filters: state.filters, headers });
-      if (!res.ok) {
-        showToast(mapErrorMessage(res), true);
-      } else if (!res.data.canceled) {
-        showToast(t('toastCsvDone'));
-      }
     });
 
     $('#password-form').addEventListener('submit', async (e) => {
