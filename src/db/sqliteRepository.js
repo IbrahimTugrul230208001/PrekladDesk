@@ -544,7 +544,7 @@ class SqliteRegistryRepository {
     const { whereSql, params, sortDir } = this._buildEntriesWhere(filters);
     const rawSize = Number(filters.pageSize);
     const pageSize =
-      Number.isInteger(rawSize) && rawSize > 0 && rawSize <= 500 ? rawSize : 50;
+      Number.isInteger(rawSize) && rawSize > 0 && rawSize <= 500 ? rawSize : 20;
 
     const totalEntries = Number(
       this.db
