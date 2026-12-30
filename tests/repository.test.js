@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createRepository } = require('../src/db');
+const { buildRegistryPdfHtml } = require('../src/pdf/buildRegistryPdfHtml');
 
 async function runTests() {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tamer-proje-test-'));
@@ -235,8 +236,8 @@ async function runTests() {
     assert.equal(savedSettings.language, 'sk');
     assert.equal(savedSettings.columnMode, 'all');
 
-    // 12. Server-side pagination (50 entries per page)
-    for (let i = 0; i < 64; i += 1) {
+    // 12. Server-side pagination (20 entries per page by default)
+    for (let i = 0; i < 44; i += 1) {
       repo.createEntry(
         {
           serialNumber: 100 + i,
@@ -248,22 +249,43 @@ async function runTests() {
       );
     }
 
-    // Total entries now = 1 (entry12) + 64 = 65; total documents = 2 + 64 = 66
-    const page1 = repo.listEntriesPage({ page: 1, pageSize: 50 });
-    assert.equal(page1.items.length, 50);
-    assert.equal(page1.totalEntries, 65);
-    assert.equal(page1.totalDocuments, 66);
-    assert.equal(page1.totalPages, 2);
+    // Total entries now = 1 (entry12) + 44 = 45; total documents = 2 + 44 = 46
+    const page1 = repo.listEntriesPage({ page: 1 });
+    assert.equal(page1.pageSize, 20);
+    assert.equal(page1.items.length, 20);
+    assert.equal(page1.totalEntries, 45);
+    assert.equal(page1.totalDocuments, 46);
+    assert.equal(page1.totalPages, 3);
     assert.equal(page1.page, 1);
 
-    const page2 = repo.listEntriesPage({ page: 2, pageSize: 50 });
-    assert.equal(page2.items.length, 15);
-    assert.equal(page2.page, 2);
+    const page3 = repo.listEntriesPage({ page: 3 });
+    assert.equal(page3.items.length, 5);
+    assert.equal(page3.page, 3);
 
     // Out-of-range page clamps safely to last valid page
-    const clamped = repo.listEntriesPage({ page: 99, pageSize: 50 });
-    assert.equal(clamped.page, 2);
-    assert.equal(clamped.items.length, 15);
+    const clamped = repo.listEntriesPage({ page: 99 });
+    assert.equal(clamped.page, 3);
+    assert.equal(clamped.items.length, 5);
+
+    // 13. Printable PDF HTML builder escapes HTML and preserves Turkish/Slovak text
+    const pdfHtml = buildRegistryPdfHtml({
+      title: 'PrekladDesk — Kayıt Defteri',
+      pageSummary: 'Sayfa 1 / 3',
+      columns: [
+        { badge: '1', label: 'Sıra No', sub: 'Poradové číslo' },
+        { badge: '3', label: 'Gönderen', sub: 'Odosielateľ' }
+      ],
+      rows: [
+        [
+          { text: '12', mono: true, bold: true },
+          { text: 'Elifsu <script>alert(1)</script> Gültekin', sub: 'İzmir' }
+        ]
+      ]
+    });
+    assert.ok(pdfHtml.includes('Poradové číslo'));
+    assert.ok(pdfHtml.includes('Kayıt Defteri'));
+    assert.ok(!pdfHtml.includes('<script>alert(1)</script>'), 'PDF HTML must escape raw tags');
+    assert.ok(pdfHtml.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
 
     console.log('All repository tests passed ✓');
   } finally {
