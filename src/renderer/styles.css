@@ -146,6 +146,22 @@ select:focus-visible {
   background: #912018;
 }
 
+.btn-danger-outline {
+  background: transparent;
+  border-color: #f0b8b3;
+  color: var(--danger);
+}
+
+.btn-danger-outline:hover {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .btn-sm {
   padding: 6px 10px;
   font-size: 12.5px;
@@ -1042,7 +1058,7 @@ select:focus-visible {
 
 .cell-actions {
   white-space: nowrap;
-  width: 116px;
+  width: 82px;
 }
 
 .action-group {
@@ -1222,6 +1238,18 @@ select:focus-visible {
   margin-top: 18px;
   padding-top: 14px;
   border-top: 1px solid var(--border);
+}
+
+.modal-footer-split {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
 }
 
 .form-section {

@@ -22,7 +22,7 @@
     entries: [],
     pagination: {
       page: 1,
-      pageSize: 50,
+      pageSize: 20,
       totalEntries: 0,
       totalDocuments: 0,
       totalPages: 1
@@ -53,6 +53,7 @@
       sortDir: 'desc'
     },
     editingEntryId: null,
+    editingEntry: null,
     pendingDeleteEntry: null,
     activeProfile: null,
     matchingProfiles: [],
@@ -605,8 +606,9 @@
       docs: state.pagination.totalDocuments
     });
 
-    // Pagination footer
+    // Pagination footer & PDF export availability
     renderPaginationBar();
+    $('#export-pdf-btn').disabled = state.entries.length === 0;
 
     // Empty state
     const isEmpty = state.entries.length === 0;
@@ -630,7 +632,7 @@
         tr.appendChild(td);
       }
 
-      // Row actions
+      // Row actions (Delete lives inside Edit modal to prevent accidental clicks)
       const actTd = document.createElement('td');
       actTd.className = 'cell-actions';
       const group = document.createElement('div');
@@ -642,14 +644,7 @@
       editBtn.textContent = t('editBtn');
       editBtn.addEventListener('click', () => openEditEntryModal(entry));
 
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'row-btn danger';
-      delBtn.textContent = t('deleteBtn');
-      delBtn.addEventListener('click', () => openDeleteModal(entry));
-
       group.appendChild(editBtn);
-      group.appendChild(delBtn);
       actTd.appendChild(group);
       tr.appendChild(actTd);
 
@@ -1098,6 +1093,8 @@
 
   async function openNewEntryModal(prefill = null) {
     state.editingEntryId = null;
+    state.editingEntry = null;
+    $('#entry-delete-btn').classList.add('hidden');
     state.autoFilledFromSender = prefill?.senderName || '';
     state.autoFilledValues = {
       senderDetails: prefill?.senderDetails || '',
@@ -1142,6 +1139,8 @@
 
   function openEditEntryModal(entry) {
     state.editingEntryId = entry.id;
+    state.editingEntry = entry;
+    $('#entry-delete-btn').classList.remove('hidden');
     state.autoFilledFromSender = '';
     state.autoFilledValues = { senderDetails: '', addressee: '', registryMark: '' };
     $('#entry-form-error').classList.add('hidden');
@@ -1251,6 +1250,110 @@
     state.autoFilledFromSender = profile.senderName;
   }
 
+  function buildCurrentPagePdfPayload() {
+    const visibleCols = getVisibleColumnIds();
+    const columns = visibleCols.map((colNum) => {
+      if (colNum === 'addedBy') {
+        return {
+          badge: '★',
+          label: t('colAddedBy'),
+          sub: state.settings.bilingualHeaders ? t('colAddedByOfficial') : '',
+          alignClass: 'nowrap'
+        };
+      }
+      const def = dict().columns[colNum];
+      const nowrapCols = [1, 2, 4, 5, 8, 9, 12];
+      return {
+        badge: String(colNum),
+        label: def.label,
+        sub: state.settings.bilingualHeaders ? def.official : '',
+        alignClass: nowrapCols.includes(colNum) ? 'nowrap' : ''
+      };
+    });
+
+    const rows = state.entries.map((entry) =>
+      visibleCols.map((colNum) => {
+        switch (colNum) {
+          case 1:
+            return { text: String(entry.serialNumber), mono: true, bold: true };
+          case 2:
+            return { text: formatDisplayDate(entry.dateReceived), mono: true };
+          case 3:
+            return { text: entry.senderName, bold: true, sub: entry.senderDetails || '' };
+          case 4:
+            return { text: formatDisplayDate(entry.dateSentBySender), mono: true };
+          case 5:
+            return {
+              lines: entry.documents.map((d) => String(d.documentNumber)),
+              mono: true
+            };
+          case 6:
+            return { lines: entry.documents.map((d) => d.subject) };
+          case 'addedBy':
+            return {
+              lines: entry.documents.map((d) => d.createdByName || entry.createdByName || '—')
+            };
+          case 7:
+            return entry.processor || '—';
+          case 8:
+            return { text: formatDisplayDate(entry.dateHandedOver), mono: true };
+          case 9:
+            return { text: formatDisplayDate(entry.dateCompleted), mono: true };
+          case 10:
+            return entry.addressee || '—';
+          case 11:
+            return entry.completionMethod || '—';
+          case 12:
+            return { text: entry.registryMark || '—', mono: Boolean(entry.registryMark) };
+          case 13:
+            return entry.archivalValue || '—';
+          case 14:
+            return entry.retentionPeriod || '—';
+          default:
+            return '—';
+        }
+      })
+    );
+
+    const { page, pageSize, totalEntries, totalPages } = state.pagination;
+    const from = totalEntries > 0 ? (page - 1) * pageSize + 1 : 0;
+    const to = Math.min(page * pageSize, totalEntries);
+    const pageSummary = `${t('paginationPage', { page, totalPages })} · ${t('paginationRange', {
+      from,
+      to,
+      total: totalEntries
+    })}`;
+
+    const activeFilterParts = [];
+    if (state.filters.q) activeFilterParts.push(`"${state.filters.q}"`);
+    if (state.filters.dateFrom) {
+      activeFilterParts.push(`${t('dateFrom')}: ${formatDisplayDate(state.filters.dateFrom)}`);
+    }
+    if (state.filters.dateTo) {
+      activeFilterParts.push(`${t('dateTo')}: ${formatDisplayDate(state.filters.dateTo)}`);
+    }
+    if (state.filters.senderName) activeFilterParts.push(state.filters.senderName);
+    if (state.filters.addressee) activeFilterParts.push(state.filters.addressee);
+    if (state.filters.subject) activeFilterParts.push(state.filters.subject);
+    if (state.filters.addedBy) activeFilterParts.push(state.filters.addedBy);
+
+    const filterSummary =
+      activeFilterParts.length > 0
+        ? t('pdfFilterPrefix', { filters: activeFilterParts.join(' · ') })
+        : '';
+
+    return {
+      page,
+      title: `PrekladDesk — ${t('appTitle')}`,
+      subtitle: state.user ? `${t('appSubtitle')} · ${state.user.accountName}` : t('appSubtitle'),
+      exportedAt: t('pdfExportedAt', { date: formatDisplayDate(todayIso()) }),
+      pageSummary,
+      filterSummary,
+      columns,
+      rows
+    };
+  }
+
   // ---------- Event Listeners ----------
 
   function bindEvents() {
@@ -1272,7 +1375,11 @@
     // Global keyboard shortcuts
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        ['entry-modal', 'settings-modal', 'delete-modal', 'profile-modal'].forEach(closeModal);
+        if (!$('#delete-modal').classList.contains('hidden')) {
+          closeModal('delete-modal');
+          return;
+        }
+        ['entry-modal', 'settings-modal', 'profile-modal'].forEach(closeModal);
       }
       if (!state.authenticated) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -1442,9 +1549,31 @@
       $('#table-scroll').scrollTop = 0;
     });
 
-    // New Entry buttons
+    // New Entry & Current-Page PDF Export buttons
     $('#new-entry-btn').addEventListener('click', () => openNewEntryModal());
     $('#empty-cta-btn').addEventListener('click', () => openNewEntryModal());
+
+    $('#export-pdf-btn').addEventListener('click', async () => {
+      if (state.entries.length === 0) return;
+      const btn = $('#export-pdf-btn');
+      btn.disabled = true;
+      try {
+        const res = await api.db.exportPagePdf(buildCurrentPagePdfPayload());
+        if (!res.ok) {
+          showToast(mapErrorMessage(res), true);
+        } else if (!res.data.canceled) {
+          showToast(t('toastPdfDone'));
+        }
+      } finally {
+        btn.disabled = state.entries.length === 0;
+      }
+    });
+
+    // Delete button inside Edit Entry modal
+    $('#entry-delete-btn').addEventListener('click', () => {
+      if (!state.editingEntry) return;
+      openDeleteModal(state.editingEntry);
+    });
 
     // Client Profile modal actions
     $('#profile-new-entry-btn').addEventListener('click', () => {
@@ -1550,7 +1679,10 @@
         return;
       }
       state.pendingDeleteEntry = null;
+      state.editingEntryId = null;
+      state.editingEntry = null;
       closeModal('delete-modal');
+      closeModal('entry-modal');
       showToast(t('toastEntryDeleted'));
       await refreshAllData();
     });

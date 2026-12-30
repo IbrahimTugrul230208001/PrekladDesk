@@ -132,6 +132,15 @@
               <span class="search-icon" aria-hidden="true">⌕</span>
               <input id="search-input" type="search" />
             </div>
+            <button type="button" id="export-pdf-btn" class="btn btn-subtle">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="12" y1="18" x2="12" y2="12" />
+                <polyline points="9 15 12 18 15 15" />
+              </svg>
+              <span data-i18n="exportPdfBtn"></span>
+            </button>
             <button type="button" id="new-entry-btn" class="btn btn-primary">
               <span aria-hidden="true">+</span>
               <span data-i18n="newEntryBtn"></span>
@@ -285,9 +294,12 @@
             </div>
           </details>
 
-          <div class="modal-footer">
-            <button type="button" class="btn btn-ghost" data-close-modal="entry-modal" data-i18n="cancelBtn"></button>
-            <button type="submit" class="btn btn-primary" data-i18n="saveBtn"></button>
+          <div class="modal-footer modal-footer-split">
+            <button type="button" id="entry-delete-btn" class="btn btn-danger-outline hidden" data-i18n="deleteEntryBtn"></button>
+            <div class="modal-footer-actions">
+              <button type="button" class="btn btn-ghost" data-close-modal="entry-modal" data-i18n="cancelBtn"></button>
+              <button type="submit" class="btn btn-primary" data-i18n="saveBtn"></button>
+            </div>
           </div>
         </form>
       </div>

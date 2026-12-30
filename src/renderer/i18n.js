@@ -45,6 +45,7 @@ window.I18N = {
     sortNewest: 'En Yeni Üstte',
     sortOldest: 'En Eski Üstte',
     clearFilters: 'Filtreleri Temizle',
+    exportPdfBtn: 'PDF İndir',
     newEntryBtn: 'Yeni Kayıt',
     showingCount: '{shown} kayıt ({docs} belge)',
     paginationRange: '{from}–{to} / {total} kayıt',
@@ -125,6 +126,7 @@ window.I18N = {
     notesPlaceholder: 'Sadece sizin göreceğiniz ek açıklama…',
     cancelBtn: 'İptal',
     saveBtn: 'Kaydet',
+    deleteEntryBtn: 'Kaydı Sil',
 
     // Settings Modal
     settingsTitle: 'Ayarlar',
@@ -159,6 +161,9 @@ window.I18N = {
     toastPasswordChanged: 'Şifreniz başarıyla güncellendi.',
     toastBackupDone: 'Veritabanı yedeği kaydedildi.',
     toastCsvDone: 'CSV dışa aktarımı kaydedildi.',
+    toastPdfDone: 'Sayfa PDF olarak kaydedildi.',
+    pdfExportedAt: 'Oluşturma: {date}',
+    pdfFilterPrefix: 'Aktif filtreler: {filters}',
     errPasswordMismatch: 'Girilen şifreler birbiriyle eşleşmiyor.',
     errDuplicateSerial: 'Bu Sıra No (Sütun 1) zaten kullanılıyor. Lütfen başka bir numara girin.',
     errDuplicateDocument: 'Bu Belge / Dosya No (Sütun 5) zaten kayıtlı. Her belge numarası benzersiz olmalıdır.',
@@ -218,6 +223,7 @@ window.I18N = {
     sortNewest: 'Najnovšie hore',
     sortOldest: 'Najstaršie hore',
     clearFilters: 'Vymazať filtre',
+    exportPdfBtn: 'Export PDF',
     newEntryBtn: 'Nový záznam',
     showingCount: '{shown} záznamov ({docs} dokumentov)',
     paginationRange: '{from}–{to} z {total} záznamov',
@@ -298,6 +304,7 @@ window.I18N = {
     notesPlaceholder: 'Doplňujúca poznámka k záznamu…',
     cancelBtn: 'Zrušiť',
     saveBtn: 'Uložiť',
+    deleteEntryBtn: 'Odstrániť záznam',
 
     // Settings Modal
     settingsTitle: 'Nastavenia',
@@ -332,6 +339,9 @@ window.I18N = {
     toastPasswordChanged: 'Heslo bolo úspešne zmenené.',
     toastBackupDone: 'Záloha databázy bola uložená.',
     toastCsvDone: 'Export CSV bol uložený.',
+    toastPdfDone: 'Strana bola uložená ako PDF.',
+    pdfExportedAt: 'Vytvorené: {date}',
+    pdfFilterPrefix: 'Aktívne filtre: {filters}',
     errPasswordMismatch: 'Zadané heslá sa nezhodujú.',
     errDuplicateSerial: 'Toto poradové číslo (Stĺpec 1) už existuje. Zadajte prosím iné číslo.',
     errDuplicateDocument: 'Toto číslo spisu (Stĺpec 5) už existuje. Každý dokument musí mať jedinečné číslo.',
