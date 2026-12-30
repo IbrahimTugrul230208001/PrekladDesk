@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { app, BrowserWindow, Menu, ipcMain, dialog, shell } = require('electron');
 const { createRepository } = require('./db');
+const { buildRegistryPdfHtml } = require('./pdf/buildRegistryPdfHtml');
 
 let mainWindow = null;
 let repository = null;
@@ -192,6 +193,65 @@ function registerIpcHandlers() {
     const csv = repository.exportEntriesCsv(filters || {}, headers || null);
     fs.writeFileSync(filePath, csv, 'utf8');
     return { canceled: false, path: filePath };
+  });
+
+  handleIpc('db:exportPagePdf', async (_event, payload = {}) => {
+    requireAuth();
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    const pageNum = Number.isInteger(Number(payload.page)) ? Number(payload.page) : 1;
+    const defaultName = `PrekladDesk-p${pageNum}-${dateStamp}.pdf`;
+
+    const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+      defaultPath: path.join(app.getPath('documents'), defaultName),
+      filters: [{ name: 'PDF Document', extensions: ['pdf'] }]
+    });
+
+    if (canceled || !filePath) {
+      return { canceled: true };
+    }
+
+    const html = buildRegistryPdfHtml({
+      title: payload.title,
+      subtitle: payload.subtitle,
+      exportedAt: payload.exportedAt,
+      pageSummary: payload.pageSummary,
+      filterSummary: payload.filterSummary,
+      columns: Array.isArray(payload.columns) ? payload.columns : [],
+      rows: Array.isArray(payload.rows) ? payload.rows : []
+    });
+
+    const printWin = new BrowserWindow({
+      show: false,
+      width: 1200,
+      height: 800,
+      webPreferences: {
+        sandbox: true,
+        javascript: false,
+        contextIsolation: true,
+        nodeIntegration: false
+      }
+    });
+
+    try {
+      await printWin.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+      const pdfBuffer = await printWin.webContents.printToPDF({
+        pageSize: 'A4',
+        landscape: true,
+        printBackground: true,
+        margins: {
+          top: 0.4,
+          bottom: 0.4,
+          left: 0.4,
+          right: 0.4
+        }
+      });
+      fs.writeFileSync(filePath, pdfBuffer);
+      return { canceled: false, path: filePath };
+    } finally {
+      if (!printWin.isDestroyed()) {
+        printWin.destroy();
+      }
+    }
   });
 }
 

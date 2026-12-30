@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld('registryApi', {
     info: () => ipcRenderer.invoke('db:info'),
     openFolder: () => ipcRenderer.invoke('db:openFolder'),
     backup: () => ipcRenderer.invoke('db:backup'),
-    exportCsv: (options) => ipcRenderer.invoke('db:exportCsv', options)
+    exportCsv: (options) => ipcRenderer.invoke('db:exportCsv', options),
+    exportPagePdf: (payload) => ipcRenderer.invoke('db:exportPagePdf', payload)
   }
 });
